@@ -347,6 +347,7 @@ FST.missoes = [
 
 /* ===== BÔNUS DO PLANO PRO ===== */
 FST.bonus = [
+ { id:'desenhos', titulo:'50 Desenhos Passo a Passo', emoji:'✏️', sub:'Bichos, natureza e muito mais, em 3 passos simples', desenhos:true },
  { id:'chuva', titulo:'Kit Dia de Chuva', emoji:'🌧️', sub:'20 brincadeiras para fazer dentro de casa',
    itens:[
     ['Cabaninha de lençol','Monte uma cabana com cadeiras e lençol. Leve almofadas, lanterna e livros para dentro.'],

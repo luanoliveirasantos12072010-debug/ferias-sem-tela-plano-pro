@@ -54,7 +54,7 @@
     document.getElementById('ring').style.setProperty('--p', pct);
   }
 
-  var filtro = 'todas';
+  var filtro = 'todas', gDes = 'Todos';
   function vMissoes() {
     var h = '<div class="top"><h1>🎯 As 30 missões</h1></div><main><div class="chips">';
     var cs = [['todas', 'Todas']].concat(Object.keys(C).map(function (k) { return [k, C[k].emoji + ' ' + C[k].nome]; }));
@@ -135,11 +135,31 @@
     if (!PRO) return go('#/mais');
     var b = FST.bonus.filter(function (x) { return x.id === bid; })[0]; if (!b) return go('#/mais');
     var h = '<div class="top"><button class="back" data-back aria-label="Voltar">←</button><h1>' + b.emoji + ' ' + esc(b.titulo) + '</h1></div><main><p class="muted">' + esc(b.sub) + '</p><br>';
+    if (b.desenhos) {
+      if (!FST.desenhos) { app.innerHTML = h + '<p class="muted">Carregando...</p></main>'; return; }
+      var gs = ['Todos', 'Bichos', 'Natureza', 'Coisas'];
+      h += '<div class="chips">' + gs.map(function (g) { return '<button class="chip' + (gDes === g ? ' on' : '') + '" data-gdes="' + g + '">' + g + '</button>'; }).join('') + '</div>';
+      h += '<div class="dgrid">' + FST.desenhos.map(function (d, i) { if (gDes !== 'Todos' && d.g !== gDes) return ''; return '<button class="dcell" data-go="#/desenho/' + i + '">' + FST.desenhar(d, d.s.length - 1, true) + '<span>' + esc(d.n) + '</span></button>'; }).join('') + '</div>';
+      app.innerHTML = h + '</main>'; return;
+    }
     if (b.pacto) {
       h += '<div class="pacto"><h2>🤝 Pacto da Tela</h2><p class="sub">Combinado da família ' + esc(S.nome ? 'd' + (/[aA]$/.test(S.nome) ? 'a ' : 'o ') + S.nome : '') + '</p><ol>' + FST.pacto.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ol><div class="sign"><div>Assinatura da criança</div><div>Assinatura dos pais</div></div></div><br><button class="btn noprint" data-print>🖨️ Imprimir o pacto</button><p class="muted noprint"><br>Leiam juntos, combinem o tempo de tela e assinem. Depois, colem na geladeira.</p>';
     } else {
       h += '<ol class="blist">' + b.itens.map(function (it) { return '<li><b>' + esc(it[0]) + '</b><span>' + esc(it[1]) + '</span></li>'; }).join('') + '</ol>';
     }
+    app.innerHTML = h + '</main>';
+  }
+
+  function vDesenho(i) {
+    if (!PRO || !FST.desenhos || !FST.desenhos[i]) return go('#/bonus/desenhos');
+    var d = FST.desenhos[i];
+    var dicas = ['Comece pelas formas grandes. Desenhe devagar, sem apertar o lápis.', 'Agora os detalhes: olhos, boca e o que deixa o desenho com cara de ' + d.n.toLowerCase() + '.', 'Últimos toques! Os traços em verde são os novos de cada passo.', 'Hora de colorir! Pode usar essas cores ou inventar as suas.'];
+    var h = '<div class="top"><button class="back" data-back aria-label="Voltar">←</button><h1>✏️ ' + esc(d.n) + '</h1></div><main><p class="muted">Desenho ' + (i + 1) + ' de ' + FST.desenhos.length + ' · ' + esc(d.g) + '</p>';
+    for (var k = 0; k < 4; k++) {
+      var col = k === 3;
+      h += '<div class="dstep"><div class="dsvg">' + FST.desenhar(d, col ? d.s.length - 1 : k, col) + '</div><div><span class="num">' + (k + 1) + '</span><b>' + (col ? 'Pinte!' : 'Passo ' + (k + 1)) + '</b><p>' + esc(dicas[k]) + '</p></div></div>';
+    }
+    h += '<div class="row" style="margin-top:16px">' + (i > 0 ? '<button class="btn ghost sm" data-go="#/desenho/' + (i - 1) + '">← Anterior</button>' : '') + (i < FST.desenhos.length - 1 ? '<button class="btn sm" data-go="#/desenho/' + (i + 1) + '">Próximo →</button>' : '') + '</div>';
     app.innerHTML = h + '</main>';
   }
 
@@ -222,6 +242,7 @@
     if ((a = t.getAttribute('data-go'))) { e.preventDefault(); go(a); return; }
     if (t.hasAttribute('data-back')) { if (history.length > 1) history.back(); else go('#/inicio'); return; }
     if ((a = t.getAttribute('data-filtro'))) { filtro = a; vMissoes(); return; }
+    if ((a = t.getAttribute('data-gdes'))) { gDes = a; vBonus('desenhos'); return; }
     if ((a = t.getAttribute('data-fav'))) { var id = +a, i = S.fav.indexOf(id); if (i > -1) { S.fav.splice(i, 1); toast('Removida dos favoritos'); } else { S.fav.push(id); toast('❤️ Salva nos favoritos'); } save(); t.textContent = isFav(id) ? '❤️' : '🤍'; return; }
     if ((a = t.getAttribute('data-mat'))) { var p = a.split(':'), mid = +p[0], k = +p[1], arr = S.mat[mid] || (S.mat[mid] = []), j = arr.indexOf(k); if (j > -1) arr.splice(j, 1); else arr.push(k); save(); t.classList.toggle('on'); t.querySelector('.ck').textContent = t.classList.contains('on') ? '✓' : ''; return; }
     if ((a = t.getAttribute('data-done'))) { S.done[+a] = new Date().toLocaleDateString('pt-BR'); save(); vMissao(+a); celebrar(+a); return; }
@@ -245,6 +266,7 @@
       case 'favoritos': setTab('favoritos'); vFavoritos(); break;
       case 'mais': setTab('mais'); vMais(); break;
       case 'bonus': setTab('mais'); vBonus(p[1]); break;
+      case 'desenho': setTab('mais'); vDesenho(parseInt(p[1], 10)); break;
       case 'certificado': setTab('mais'); vCertificado(); break;
       default: setTab('inicio'); vInicio();
     }
